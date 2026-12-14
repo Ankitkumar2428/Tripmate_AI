@@ -13,6 +13,15 @@ const TEST_MONGO_URI = process.env.TEST_MONGODB_URI || 'mongodb://127.0.0.1:2701
 
 function installMockAgents() {
   setCustomAICaller(async ({ agentName }) => {
+    if (agentName === 'Weather Agent') {
+      return {
+        model: 'test-openrouter-model',
+        data: {
+          schedulingGuidance: 'Pleasant mornings; schedule Amber Fort early and indoor museums mid-afternoon.',
+        },
+      };
+    }
+
     if (agentName === 'Destination Research Agent') {
       return {
         model: 'test-openrouter-model',
@@ -288,6 +297,8 @@ test('End-to-end API flow: Auth -> Multi-Agent Stream & REST -> Chat Modify -> D
   assert.equal(listRes.body.trips[0].destination, 'Jaipur');
   assert.equal(listRes.body.trips[0].itinerary.length, 3);
   assert.equal(listRes.body.trips[0].budgetBreakdown.totalEstimated, 23500);
+  assert.equal(listRes.body.trips[0].agentExecution.steps.length, 8);
+  assert.ok(listRes.body.trips[0].agentExecution.steps.some((s) => s.agentId === 'weather_agent' && s.status === 'completed'));
 
   // 4. Update Trip
   const updateRes = await request(app)

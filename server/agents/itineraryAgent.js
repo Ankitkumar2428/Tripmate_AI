@@ -62,13 +62,30 @@ function normalizeBlock(block, fallbackTitle) {
   };
 }
 
-export async function runItineraryAgent({ tripInput, destinationResearch }) {
+export async function runItineraryAgent({ tripInput, destinationResearch, weatherInfo = null }) {
   const config = getAIConfig();
   const start = new Date(tripInput.startDate);
 
   const attractionList = (destinationResearch?.attractions || [])
     .map((a) => `- ${a.name} (${a.category}, ${a.location}, entry ~₹${a.estimatedEntryFeeINR})`)
     .join('\n');
+
+  const weatherSection = weatherInfo?.available
+    ? `Verified Weather Context (${weatherInfo.source}, status: ${weatherInfo.status}):
+- Summary: ${weatherInfo.summary}
+- Scheduling Guidance: ${weatherInfo.schedulingGuidance}
+- Daily Forecast:
+${(weatherInfo.dailyForecast || [])
+  .map(
+    (d) =>
+      `  * ${d.date}: ${d.tempMinC}°C–${d.tempMaxC}°C, ${d.condition}${
+        d.precipitationProb !== null ? ` (${d.precipitationProb}% rain)` : ''
+      }`
+  )
+  .join('\n')}`
+    : `Weather Context: ${
+        weatherInfo?.summary || 'Live weather unavailable. Keep outdoor activities flexible without inventing temperatures.'
+      }`;
 
   const userPrompt = `Create a ${tripInput.durationDays}-day itinerary for ${tripInput.destination}.
 Trip Details:
@@ -83,6 +100,8 @@ Trip Details:
 
 Researched Attractions:
 ${attractionList || 'Use top local attractions.'}
+
+${weatherSection}
 
 Local Experiences to weave in:
 ${(destinationResearch?.localExperiences || []).join('; ')}

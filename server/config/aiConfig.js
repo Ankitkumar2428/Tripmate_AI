@@ -46,6 +46,7 @@ export function getAIConfig() {
     siteUrl: process.env.OPENROUTER_SITE_URL?.trim() || 'http://localhost:5173',
     agentTemperatures: {
       destination: 0.45,
+      weather: 0.2,
       itinerary: 0.35,
       budget: 0.2,
       accommodation: 0.35,
@@ -54,6 +55,7 @@ export function getAIConfig() {
     },
     agentMaxTokens: {
       destination: 2200,
+      weather: 1000,
       itinerary: 3500,
       budget: 1800,
       accommodation: 2200,

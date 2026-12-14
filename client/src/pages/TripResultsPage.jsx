@@ -274,13 +274,50 @@ export default function TripResultsPage() {
                   </div>
                 )}
 
-                <div className="rounded-2xl bg-slate-900/70 border border-slate-800 p-3.5 space-y-1">
-                  <div className="text-xs font-semibold text-amber-300 flex items-center gap-1.5">
-                    <CloudSun className="w-3.5 h-3.5" /> Weather ({trip.weatherInfo?.source || 'Open-Meteo'})
+                <div className="rounded-2xl bg-slate-900/70 border border-slate-800 p-3.5 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-xs font-semibold text-amber-300 flex items-center gap-1.5">
+                      <CloudSun className="w-3.5 h-3.5" /> Weather ({trip.weatherInfo?.source || 'Open-Meteo'})
+                    </div>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                        trip.weatherInfo?.status === 'partial'
+                          ? 'bg-amber-500/15 text-amber-200 border-amber-400/30'
+                          : trip.weatherInfo?.available
+                          ? 'bg-emerald-500/15 text-emerald-200 border-emerald-400/30'
+                          : 'bg-slate-800 text-slate-300 border-slate-700'
+                      }`}
+                    >
+                      {trip.weatherInfo?.status === 'partial'
+                        ? 'Partial Forecast'
+                        : trip.weatherInfo?.available
+                        ? 'Verified Forecast'
+                        : 'Unavailable'}
+                    </span>
                   </div>
                   <p className="text-xs text-slate-300 leading-relaxed">
                     {trip.weatherInfo?.summary || trip.overview?.bestSeasonNote}
                   </p>
+                  {trip.weatherInfo?.schedulingGuidance && (
+                    <p className="text-[11px] text-cyan-200/90 leading-relaxed">
+                      {trip.weatherInfo.schedulingGuidance}
+                    </p>
+                  )}
+                  {trip.weatherInfo?.dailyForecast?.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {trip.weatherInfo.dailyForecast.slice(0, 4).map((d) => (
+                        <span
+                          key={d.date}
+                          className="px-2 py-0.5 rounded-lg bg-slate-950/70 border border-slate-800 text-[10px] font-mono-num text-slate-300"
+                        >
+                          {d.date.slice(5)}: {Math.round(d.tempMinC)}–{Math.round(d.tempMaxC)}°C
+                          {d.precipitationProb !== null && d.precipitationProb !== undefined
+                            ? ` • ${d.precipitationProb}%`
+                            : ''}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
 

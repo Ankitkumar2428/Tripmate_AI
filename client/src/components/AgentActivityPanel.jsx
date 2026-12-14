@@ -6,6 +6,7 @@ import {
   Building2,
   MessageSquareText,
   Layers,
+  CloudSun,
   CheckCircle2,
   Loader2,
   Clock,
@@ -15,6 +16,7 @@ import {
 const AGENT_ICONS = {
   orchestrator_init: Cpu,
   destination_agent: Compass,
+  weather_agent: CloudSun,
   itinerary_agent: Calendar,
   budget_agent: Wallet,
   accommodation_agent: Building2,
@@ -26,7 +28,7 @@ export const INITIAL_WORKFLOW_STEPS = [
   {
     agentId: 'orchestrator_init',
     name: 'Travel Orchestrator',
-    task: 'Understanding travel requirements & resolving location context',
+    task: 'Understanding travel requirements & resolving location coordinates',
     status: 'pending',
     durationMs: 0,
     summary: '',
@@ -40,9 +42,17 @@ export const INITIAL_WORKFLOW_STEPS = [
     summary: '',
   },
   {
+    agentId: 'weather_agent',
+    name: 'Weather Intelligence Agent',
+    task: 'Fetching Open-Meteo forecast & weather-aware scheduling advice',
+    status: 'pending',
+    durationMs: 0,
+    summary: '',
+  },
+  {
     agentId: 'itinerary_agent',
     name: 'Itinerary Planning Agent',
-    task: 'Creating balanced day-by-day schedules',
+    task: 'Creating balanced day-by-day schedules after research & weather barrier',
     status: 'pending',
     durationMs: 0,
     summary: '',

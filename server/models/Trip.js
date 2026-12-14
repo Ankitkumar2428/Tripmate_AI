@@ -200,8 +200,15 @@ const tripSchema = new mongoose.Schema(
 
     weatherInfo: {
       available: { type: Boolean, default: false },
+      status: {
+        type: String,
+        enum: ['available', 'partial', 'unavailable'],
+        default: 'unavailable',
+      },
       source: { type: String, default: 'Open-Meteo' },
       summary: { type: String, default: '' },
+      schedulingGuidance: { type: String, default: '' },
+      advisorySource: { type: String, default: '' },
       temperatureMinC: { type: Number, default: null },
       temperatureMaxC: { type: Number, default: null },
       dailyForecast: [

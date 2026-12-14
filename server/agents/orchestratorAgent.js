@@ -2,6 +2,7 @@ import { getAIConfig } from '../config/aiConfig.js';
 import { getDestinationGeoContext } from '../services/placesService.js';
 import { getWeatherForDestination } from '../services/weatherService.js';
 import { runDestinationAgent } from './destinationAgent.js';
+import { runWeatherAgent } from './weatherAgent.js';
 import { runItineraryAgent } from './itineraryAgent.js';
 import { runBudgetAgent } from './budgetAgent.js';
 import { runAccommodationAgent } from './accommodationAgent.js';
@@ -11,7 +12,7 @@ const WORKFLOW_TEMPLATE = [
   {
     agentId: 'orchestrator_init',
     name: 'Travel Orchestrator',
-    task: 'Understanding travel requirements & resolving location context',
+    task: 'Understanding travel requirements & resolving location coordinates',
   },
   {
     agentId: 'destination_agent',
@@ -19,9 +20,14 @@ const WORKFLOW_TEMPLATE = [
     task: 'Researching attractions, hidden gems & local experiences',
   },
   {
+    agentId: 'weather_agent',
+    name: 'Weather Intelligence Agent',
+    task: 'Fetching Open-Meteo forecast & weather-aware scheduling advice',
+  },
+  {
     agentId: 'itinerary_agent',
     name: 'Itinerary Planning Agent',
-    task: 'Creating balanced day-by-day schedules',
+    task: 'Creating balanced day-by-day schedules after research & weather barrier',
   },
   {
     agentId: 'budget_agent',
@@ -47,12 +53,18 @@ const WORKFLOW_TEMPLATE = [
 
 /**
  * Central Travel Orchestrator Agent.
- * Coordinates sequential and parallel execution across all 5 specialized agents,
- * emits real-time progress events, and validates itinerary-budget consistency.
+ * Coordinates sequential and parallel execution across 6 specialized agents:
+ *   1. orchestrator_init (geo context)
+ *   2. Parallel Fan-Out: destination_agent || weather_agent (join barrier)
+ *   3. itinerary_agent (waits for both destination_agent & weather_agent)
+ *   4. Parallel Fan-Out: budget_agent || accommodation_agent || assistant_agent
+ *   5. orchestrator_finalize (consistency check & persistence payload)
  */
-export async function orchestrateTripPlan(tripInput, onProgress = () => {}) {
+export async function orchestrateTripPlan(tripInput, onProgress = () => {}, options = {}) {
   const startedAt = Date.now();
   const config = getAIConfig();
+  const geoFetcher = options.geoFetcher || getDestinationGeoContext;
+  const weatherFetcher = options.weatherFetcher || getWeatherForDestination;
   const steps = WORKFLOW_TEMPLATE.map((step) => ({
     ...step,
     status: 'pending',
@@ -98,41 +110,43 @@ export async function orchestrateTripPlan(tripInput, onProgress = () => {}) {
     steps: steps.map((s) => ({ ...s })),
   });
 
-  // Step 1: Orchestrator Init + External Geo & Weather context (parallel external lookups)
-  const { geoContext, weatherInfo } = await trackAgent(
+  // Step 1: Orchestrator Init + External Geo context
+  const geoContext = await trackAgent(
     'orchestrator_init',
-    async () => {
-      const geo = await getDestinationGeoContext(tripInput.destination);
-      const weather = await getWeatherForDestination({
-        latitude: geo.coordinates?.latitude,
-        longitude: geo.coordinates?.longitude,
-        startDate: tripInput.startDate,
-        endDate: tripInput.endDate,
-      });
-      return { geoContext: geo, weatherInfo: weather };
-    },
-    ({ geoContext: g, weatherInfo: w }) => {
+    () => geoFetcher(tripInput.destination),
+    (g) => {
       const parts = [
         `${tripInput.durationDays}-day ${tripInput.travelStyle} trip for ${tripInput.travellers} traveller(s)`,
       ];
       if (g.available) parts.push('OSM coordinates resolved');
-      if (w.available) parts.push('Open-Meteo weather loaded');
+      else parts.push('OSM coordinates unavailable');
       return parts.join(' • ');
     }
   );
 
-  // Step 2: Destination Research Agent (sequential)
-  const destinationResearch = await trackAgent(
-    'destination_agent',
-    () => runDestinationAgent({ tripInput, geoContext, weatherInfo }),
-    (res) => `Identified ${res.attractions.length} attractions & ${res.localExperiences.length} local experiences`
-  );
+  // Step 2: Parallel Fan-Out (destination_agent || weather_agent) with join barrier before itinerary_agent
+  const [destinationResearch, weatherInfo] = await Promise.all([
+    trackAgent(
+      'destination_agent',
+      () => runDestinationAgent({ tripInput, geoContext }),
+      (res) => `Identified ${res.attractions.length} attractions & ${res.localExperiences.length} local experiences`
+    ),
+    trackAgent(
+      'weather_agent',
+      () => runWeatherAgent({ tripInput, geoContext, weatherFetcher }),
+      (w) => {
+        if (!w.available) return 'Live weather unavailable (no fabricated forecast)';
+        const prefix = w.status === 'partial' ? 'Partial Open-Meteo forecast' : 'Open-Meteo forecast';
+        return `${prefix}: ${Math.round(w.temperatureMinC)}°C–${Math.round(w.temperatureMaxC)}°C`;
+      }
+    ),
+  ]);
 
-  // Step 3: Itinerary Planning Agent (sequential — depends on Destination Research)
+  // Step 3: Itinerary Planning Agent (strictly waits for destination_agent + weather_agent barrier)
   const itineraryResult = await trackAgent(
     'itinerary_agent',
-    () => runItineraryAgent({ tripInput, destinationResearch }),
-    (res) => `Built ${res.itinerary.length}-day morning/afternoon/evening schedule`
+    () => runItineraryAgent({ tripInput, destinationResearch, weatherInfo }),
+    (res) => `Built ${res.itinerary.length}-day weather-aware schedule`
   );
 
   // Step 4: Parallel execution of independent specialized agents
