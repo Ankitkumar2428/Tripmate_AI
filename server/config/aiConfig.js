@@ -3,15 +3,42 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 /**
- * Centralized OpenRouter AI model and gateway configuration.
+ * Centralized AI model and gateway configuration.
+ * Primary provider: Google Gemini API (GEMINI_API_KEY / GEMINI_MODEL).
+ * Optional fallback provider: OpenRouter (OPENROUTER_API_KEY / OPENROUTER_MODEL).
  * All AI requests originate exclusively from the backend using these settings.
  */
 export function getAIConfig() {
-  const timeoutParsed = Number.parseInt(process.env.OPENROUTER_TIMEOUT_MS || '45000', 10);
+  const timeoutParsed = Number.parseInt(
+    process.env.AI_TIMEOUT_MS || process.env.OPENROUTER_TIMEOUT_MS || '45000',
+    10
+  );
+
+  const geminiApiKey = process.env.GEMINI_API_KEY?.trim() || '';
+  const openrouterApiKey = process.env.OPENROUTER_API_KEY?.trim() || '';
+  const explicitProvider = process.env.AI_PROVIDER?.trim().toLowerCase();
+
+  let provider = 'gemini';
+  if (explicitProvider === 'openrouter' || explicitProvider === 'gemini') {
+    provider = explicitProvider;
+  } else if (!geminiApiKey && openrouterApiKey && openrouterApiKey !== 'your_openrouter_api_key') {
+    provider = 'openrouter';
+  }
+
+  const geminiModel = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
+  const openrouterModel = process.env.OPENROUTER_MODEL?.trim() || 'google/gemini-2.0-flash-001';
+
+  const isGemini = provider === 'gemini';
+  const apiKey = isGemini ? geminiApiKey : openrouterApiKey;
+  const model = isGemini ? geminiModel : openrouterModel;
 
   return {
-    apiKey: process.env.OPENROUTER_API_KEY?.trim() || '',
-    model: process.env.OPENROUTER_MODEL?.trim() || 'openai/gpt-4o-mini',
+    provider,
+    apiKey,
+    model,
+    geminiBaseUrl: (
+      process.env.GEMINI_BASE_URL?.trim() || 'https://generativelanguage.googleapis.com/v1beta'
+    ).replace(/\/+$/, ''),
     baseUrl: (process.env.OPENROUTER_BASE_URL?.trim() || 'https://openrouter.ai/api/v1').replace(/\/+$/, ''),
     timeoutMs: Number.isFinite(timeoutParsed) && timeoutParsed > 0 ? timeoutParsed : 45000,
     maxRetries: 2,
@@ -26,12 +53,12 @@ export function getAIConfig() {
       orchestrator: 0.2,
     },
     agentMaxTokens: {
-      destination: 1600,
-      itinerary: 2600,
-      budget: 1400,
-      accommodation: 1600,
-      assistant: 1800,
-      orchestrator: 1400,
+      destination: 2200,
+      itinerary: 3500,
+      budget: 1800,
+      accommodation: 2200,
+      assistant: 2400,
+      orchestrator: 1600,
     },
   };
 }

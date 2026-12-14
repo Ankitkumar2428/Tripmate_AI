@@ -1,6 +1,6 @@
 # TripMate AI – REST & SSE API Documentation
 
-Base URL (local): `http://localhost:5000/api`
+Base URL (local): `http://localhost:5050/api`
 
 All private endpoints require header:
 ```http

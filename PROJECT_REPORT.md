@@ -48,7 +48,7 @@ The platform is designed and validated around real-world Indian and internationa
 TripMate AI follows a modular client-server architecture:
 - **Presentation Layer (`client/`):** React 19 Single Page Application bundled with Vite 6 and styled with Tailwind CSS v4 using a dark glassmorphism design system.
 - **API & Orchestration Layer (`server/`):** Express.js REST and SSE server enforcing JWT authentication, input validation, security headers (`helmet`), rate limiting, and centralized error handling.
-- **AI Gateway Layer (`server/services/aiService.js` & `server/config/aiConfig.js`):** All LLM calls originate exclusively on the backend via OpenRouter's Chat Completions API. API keys never reach the browser.
+- **AI Gateway Layer (`server/services/aiService.js` & `server/config/aiConfig.js`):** All LLM calls originate exclusively on the backend via Google Gemini API (`GEMINI_API_KEY` / `GEMINI_MODEL`, with optional OpenRouter support). API keys never reach the browser.
 - **Persistence Layer (`server/models/`):** MongoDB Atlas (or local MongoDB) accessed through Mongoose ODM (`User`, `Trip`, `Conversation`).
 - **External Context Layer (`server/services/placesService.js`, `weatherService.js`):** Optional OpenStreetMap, Wikipedia GeoSearch, and Open-Meteo integrations.
 
@@ -166,7 +166,7 @@ All automated tests were executed using Node's test runner (`npm test --prefix s
      - User registration, duplicate email (`409`), login, `/api/auth/me`, and unauthenticated `401` guard.
      - SSE streaming trip generation (`POST /api/trips/generate/stream`) for the Jaipur Family scenario.
      - Trip retrieval (`GET /api/trips`), manual updates (`PUT /api/trips/:id`), AI chat modification (`POST /api/chat/:tripId`) and confirmed patch application (`POST /api/chat/:tripId/apply/:messageId`) reducing budget from ₹23,500 to ₹20,000.
-     - Missing `OPENROUTER_API_KEY` error handling (`503`).
+     - Missing `GEMINI_API_KEY` error handling (`503`).
      - Trip & conversation deletion (`DELETE /api/trips/:id`).
    - **Result:** 4/4 tests passed, 0 failed, 0 skipped.
 3. **Frontend Production Build (`npm run build --prefix client`):**

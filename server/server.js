@@ -54,7 +54,10 @@ export function createApp() {
       service: 'TripMate AI API',
       status: 'healthy',
       database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
-      aiConfigured: Boolean(ai.apiKey && ai.apiKey !== 'your_openrouter_api_key'),
+      aiProvider: ai.provider,
+      aiConfigured: Boolean(
+        ai.apiKey && ai.apiKey !== 'your_gemini_api_key' && ai.apiKey !== 'your_openrouter_api_key'
+      ),
       model: ai.model,
       timestamp: new Date().toISOString(),
     });
@@ -75,7 +78,7 @@ const app = createApp();
 const isMainModule = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
 
 if (isMainModule) {
-  const PORT = Number.parseInt(process.env.PORT || '5000', 10);
+  const PORT = Number.parseInt(process.env.PORT || '5050', 10);
   connectDB()
     .then(() => {
       console.log('MongoDB connected successfully.');

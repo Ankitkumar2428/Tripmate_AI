@@ -49,7 +49,7 @@ User Request (POST /api/trips/generate or /api/trips/generate/stream)
 
 ## 3. Centralized AI Service (`server/services/aiService.js`)
 
-- Configured via `server/config/aiConfig.js` and environment variables (`OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, `OPENROUTER_BASE_URL`, `OPENROUTER_TIMEOUT_MS`).
+- Configured via `server/config/aiConfig.js` and environment variables (`AI_PROVIDER=gemini`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `AI_TIMEOUT_MS`, plus optional OpenRouter fallback).
 - Never exposes API keys to the client.
 - Enforces `AbortController` timeouts and retries transient HTTP 429/5xx errors.
 - Parses and validates every agent response with `parseAIResponse.js` before passing data downstream.

@@ -76,7 +76,7 @@ Pre-built 1-click scenarios are available directly on the Landing Page and Dashb
 | **Frontend** | React 19, Vite 6, Tailwind CSS v4, React Router v7, Axios, Lucide React, Recharts, Leaflet (OpenStreetMap), jsPDF |
 | **Backend** | Node.js (ESM), Express.js, Mongoose ODM, JWT (`jsonwebtoken`), `bcryptjs`, `helmet`, `cors`, `express-rate-limit` |
 | **Database** | MongoDB Atlas (or local `mongod` for development) |
-| **AI Gateway** | OpenRouter Chat Completions API (`OPENROUTER_API_KEY`, configurable `OPENROUTER_MODEL`) |
+| **AI Gateway** | Google Gemini API (`GEMINI_API_KEY`, `GEMINI_MODEL`, default `gemini-2.5-flash`) with optional OpenRouter fallback |
 | **External APIs** | OpenStreetMap Nominatim, Wikipedia GeoSearch API, Open-Meteo Forecast API (modular & optional) |
 | **Testing** | Node.js built-in test runner (`node --test`), Supertest |
 
@@ -148,11 +148,11 @@ Copy the example files if `.env` does not already exist:
 cp server/.env.example server/.env
 cp client/.env.example client/.env
 ```
-Open `server/.env` and fill in your `OPENROUTER_API_KEY`, `MONGODB_URI`, and `JWT_SECRET`.
+Open `server/.env` and fill in your `GEMINI_API_KEY`, `MONGODB_URI`, and `JWT_SECRET`.
 
 ### 4. Start Both Servers (2 Terminals)
 ```bash
-# Terminal 1 — Start Express Backend (http://localhost:5000)
+# Terminal 1 — Start Express Backend (http://localhost:5050)
 npm run dev:server
 
 # Terminal 2 — Start React Vite Frontend (http://localhost:5173)
@@ -160,9 +160,9 @@ npm run dev:client
 ```
 
 ### 5. Verify Backend Health
-Visit `http://localhost:5000/api/health` in your browser or run:
+Visit `http://localhost:5050/api/health` in your browser or run:
 ```bash
-curl http://localhost:5000/api/health
+curl http://localhost:5050/api/health
 ```
 You should see `"status": "healthy"`, `"database": "connected"`, and `"aiConfigured": true`.
 
@@ -174,22 +174,23 @@ You should see `"status": "healthy"`, `"database": "connected"`, and `"aiConfigu
 
 | Variable | Required | Default / Example | Purpose |
 | :--- | :--- | :--- | :--- |
-| `PORT` | No | `5000` | Express server port |
+| `PORT` | No | `5050` | Express server port |
 | `NODE_ENV` | No | `development` | Enables production CORS enforcement when `production` |
 | `CLIENT_URL` | Yes (prod) | `http://localhost:5173` | Comma-separated allowed frontend origin(s) for CORS |
 | `MONGODB_URI` | **Yes** | `mongodb://127.0.0.1:27017/tripmate_ai` | MongoDB Atlas or local connection string |
 | `JWT_SECRET` | **Yes** | *(random 32+ char string)* | Secret for signing/verifying auth JWTs |
 | `JWT_EXPIRES_IN` | No | `7d` | JWT expiration window |
-| `OPENROUTER_API_KEY` | **Yes** | `sk-or-v1-...` | OpenRouter secret key (never exposed to frontend) |
-| `OPENROUTER_MODEL` | No | `openai/gpt-4o-mini` | OpenRouter model ID used across agents |
-| `OPENROUTER_BASE_URL` | No | `https://openrouter.ai/api/v1` | OpenRouter API base URL |
-| `OPENROUTER_TIMEOUT_MS` | No | `45000` | Per-agent request timeout in milliseconds |
+| `AI_PROVIDER` | No | `gemini` | AI provider (`gemini` or `openrouter`) |
+| `GEMINI_API_KEY` | **Yes** | `AIza...` | Google Gemini API key (never exposed to frontend) |
+| `GEMINI_MODEL` | No | `gemini-2.5-flash` | Gemini model ID used across agents |
+| `AI_TIMEOUT_MS` | No | `45000` | Per-agent request timeout in milliseconds |
+| `OPENROUTER_API_KEY` | Optional | `sk-or-v1-...` | Optional OpenRouter key if `AI_PROVIDER=openrouter` |
 
 ### Frontend (`client/.env`)
 
 | Variable | Required | Default / Example | Purpose |
 | :--- | :--- | :--- | :--- |
-| `VITE_API_URL` | Yes | `http://localhost:5000/api` | Base URL for backend REST & SSE requests |
+| `VITE_API_URL` | Yes | `http://localhost:5050/api` | Base URL for backend REST & SSE requests |
 
 ---
 
@@ -231,7 +232,7 @@ npm run build:client
 
 ## Troubleshooting for Team Members
 
-- **`503 OPENROUTER_API_KEY is not configured`**: Add a valid key in `server/.env` and restart `npm run dev:server`.
+- **`503 GEMINI_API_KEY is not configured`**: Add a valid Gemini API key in `server/.env` and restart `npm run dev:server`.
 - **Database connection failed on startup**: Make sure local `mongod` is running or your Atlas `MONGODB_URI` & IP whitelist are configured.
 - **Map markers missing for a niche town**: Nominatim may not return coordinates for ambiguous names; try adding the state/country (e.g., `"Kasol, Himachal Pradesh"`). The app still generates the full itinerary even if geocoding or Open-Meteo is unreachable.
 - **Need full project details for documentation/reviews?** Read [PROJECT_REPORT.md](./PROJECT_REPORT.md).

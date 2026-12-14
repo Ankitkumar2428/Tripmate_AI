@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 
 import { parseAIResponse } from '../utils/parseAIResponse.js';
 import { validateTripInput } from '../utils/validateTrip.js';
-import { setCustomAICaller } from '../services/aiService.js';
+import { setCustomAICaller, callAI } from '../services/aiService.js';
+import { getAIConfig } from '../config/aiConfig.js';
 import { orchestrateTripPlan } from '../agents/orchestratorAgent.js';
 
 test('parseAIResponse parses clean and fenced JSON and validates required keys', () => {
@@ -197,4 +198,61 @@ test('orchestrateTripPlan coordinates all 5 agents and emits all 7 workflow even
   assert.ok(plan.agentExecution.steps.every((s) => s.status === 'completed'));
   assert.ok(progressEvents.some((e) => e.type === 'workflow_init'));
   assert.ok(progressEvents.some((e) => e.step?.agentId === 'orchestrator_finalize' && e.step?.status === 'completed'));
+});
+
+test('callAI formats and parses Google Gemini API requests properly', async () => {
+  const prevProvider = process.env.AI_PROVIDER;
+  const prevKey = process.env.GEMINI_API_KEY;
+  const prevModel = process.env.GEMINI_MODEL;
+  const prevFetch = globalThis.fetch;
+
+  process.env.AI_PROVIDER = 'gemini';
+  process.env.GEMINI_API_KEY = 'test-gemini-key-123';
+  process.env.GEMINI_MODEL = 'gemini-2.5-flash';
+
+  let capturedUrl = '';
+  let capturedHeaders = {};
+  let capturedBody = {};
+
+  globalThis.fetch = async (url, init) => {
+    capturedUrl = url;
+    capturedHeaders = init.headers;
+    capturedBody = JSON.parse(init.body);
+    return {
+      ok: true,
+      json: async () => ({
+        candidates: [
+          {
+            content: {
+              parts: [{ text: '{"ok":true,"destination":"Manali"}' }],
+            },
+          },
+        ],
+      }),
+    };
+  };
+
+  try {
+    const cfg = getAIConfig();
+    assert.equal(cfg.provider, 'gemini');
+    assert.equal(cfg.model, 'gemini-2.5-flash');
+
+    const res = await callAI({
+      agentName: 'Test Gemini Agent',
+      systemPrompt: 'Return JSON only.',
+      userPrompt: 'Plan Manali.',
+      expectJson: true,
+      requiredKeys: ['ok', 'destination'],
+    });
+
+    assert.match(capturedUrl, /generativelanguage\.googleapis\.com\/v1beta\/models\/gemini-2\.5-flash:generateContent$/);
+    assert.equal(capturedHeaders['x-goog-api-key'], 'test-gemini-key-123');
+    assert.equal(capturedBody.generationConfig.responseMimeType, 'application/json');
+    assert.equal(res.data.destination, 'Manali');
+  } finally {
+    globalThis.fetch = prevFetch;
+    process.env.AI_PROVIDER = prevProvider;
+    process.env.GEMINI_API_KEY = prevKey;
+    process.env.GEMINI_MODEL = prevModel;
+  }
 });

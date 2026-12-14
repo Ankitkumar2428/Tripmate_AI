@@ -314,6 +314,8 @@ test('End-to-end API flow: Auth -> Multi-Agent Stream & REST -> Chat Modify -> D
 
   // 6. Error handling when AI fails (missing key)
   setCustomAICaller(null);
+  process.env.AI_PROVIDER = 'gemini';
+  process.env.GEMINI_API_KEY = '';
   process.env.OPENROUTER_API_KEY = '';
   const failRes = await request(app)
     .post('/api/trips/generate')
@@ -328,7 +330,7 @@ test('End-to-end API flow: Auth -> Multi-Agent Stream & REST -> Chat Modify -> D
       travelStyle: 'Adventure',
     });
   assert.equal(failRes.status, 503);
-  assert.match(failRes.body.message, /OPENROUTER_API_KEY/);
+  assert.match(failRes.body.message, /GEMINI_API_KEY/);
 
   // 7. Delete trip & verify cleanup
   const delRes = await request(app)
